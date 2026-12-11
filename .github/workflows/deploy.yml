@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: '0 21 * * *' # 매일 06:00 (한국 시간)
+    - cron: '23 20 * * *' # 매일 05:23 (한국 시간). 정각은 GitHub 부하가 몰려 지연·실패가 잦다
   workflow_dispatch:
 
 permissions:
@@ -17,11 +17,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
 
@@ -51,5 +48,13 @@ jobs:
         with:
           path: public
 
+  # 배포를 별도 job 으로 나눠, 실패하면 "Re-run failed jobs" 로 배포만 다시 돌릴 수 있게 한다.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
